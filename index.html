@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Innerer Antreiber Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+
+        .slide-in {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .radio-label {
+            transition: all 0.2s;
+        }
+        .radio-input:checked + .radio-label {
+            background-color: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        /* Custom Range Slider Styling */
+        input[type=range] {
+            -webkit-appearance: none; 
+            background: transparent; 
+        }
+
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+        }
+
+        input[type=range]:focus {
+            outline: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-gray-800">
+
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-4 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <i class="fas fa-compass text-blue-600 text-2xl"></i>
+                <h1 class="text-xl font-bold text-gray-900">Innerer Antreiber Test</h1>
+            </div>
+            <div class="text-sm text-gray-500 hidden sm:block">Nach Karl Kälin & Peter Müri</div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-3xl">
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen" class="bg-white rounded-2xl shadow-lg p-8 text-center slide-in">
+            <div class="mb-6">
+                <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto text-blue-600">
+                    <i class="fas fa-clipboard-check text-3xl"></i>
+                </div>
+            </div>
+            <h2 class="text-3xl font-bold mb-4">Entdecken Sie Ihre inneren Antreiber</h2>
+            <p class="text-gray-600 mb-8 text-lg leading-relaxed">
+                Dieser Fragebogen hilft Ihnen, Ihre persönlichen Verhaltensmuster zu erkennen. 
+                Beantworten Sie 50 Fragen spontan, um herauszufinden, welche der fünf Antreiber 
+                bei Ihnen besonders ausgeprägt sind.
+            </p>
+            
+            <div class="bg-blue-50 p-4 rounded-lg text-left mb-8 mx-auto max-w-lg">
+                <h3 class="font-semibold text-blue-800 mb-2">Anleitung:</h3>
+                <ul class="list-disc list-inside text-blue-700 space-y-1">
+                    <li>Es gibt keine richtigen oder falschen Antworten.</li>
+                    <li>Antworten Sie möglichst spontan.</li>
+                    <li>Bewertung von <strong>1 (gar nicht)</strong> bis <strong>5 (voll und ganz)</strong>.</li>
+                </ul>
+            </div>
+
+            <button onclick="startQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-full transition transform hover:scale-105 shadow-lg">
+                Test starten
+            </button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden">
+            <!-- Progress Bar -->
+            <div class="mb-6 bg-gray-200 rounded-full h-2.5">
+                <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            
+            <div class="flex justify-between text-sm text-gray-500 mb-6">
+                <span id="question-counter">Frage 1 von 50</span>
+                <span>50 Fragen</span>
+            </div>
+
+            <!-- Question Card -->
+            <div id="question-container" class="space-y-6">
+                <!-- Questions will be injected here via JS -->
+            </div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex justify-between mt-8">
+                <button id="prev-btn" onclick="prevPage()" class="px-6 py-2 rounded-lg border border-gray-300 text-gray-600 hover:bg-gray-50 disabled:opacity-50 disabled:cursor-not-allowed hidden">
+                    Zurück
+                </button>
+                <button id="next-btn" onclick="nextPage()" class="ml-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-8 rounded-lg shadow transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    Weiter
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Screen -->
+        <div id="results-screen" class="hidden slide-in">
+            <div class="bg-white rounded-2xl shadow-lg p-8">
+                <h2 class="text-2xl font-bold mb-6 text-center">Ihr persönliches Profil</h2>
+                
+                <!-- Chart Container -->
+                <div class="space-y-6 mb-10">
+                    <!-- Sei Perfekt -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="font-semibold text-gray-700">Sei perfekt!</span>
+                            <span class="text-gray-600 font-mono" id="score-perfekt">0</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="bar-perfekt" class="bg-purple-500 h-4 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Streben nach Fehlerlosigkeit und Gründlichkeit.</p>
+                    </div>
+
+                    <!-- Beeil Dich -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="font-semibold text-gray-700">Beeil dich!</span>
+                            <span class="text-gray-600 font-mono" id="score-beeil">0</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="bar-beeil" class="bg-yellow-500 h-4 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Hohes Tempo, Dynamik, schnelle Erledigung.</p>
+                    </div>
+
+                    <!-- Streng Dich an -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="font-semibold text-gray-700">Streng dich an!</span>
+                            <span class="text-gray-600 font-mono" id="score-streng">0</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="bar-streng" class="bg-green-500 h-4 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Fleiß, Ausdauer, Beharrlichkeit bei Schwierigkeiten.</p>
+                    </div>
+
+                    <!-- Mach es allen recht -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="font-semibold text-gray-700">Mach es allen recht!</span>
+                            <span class="text-gray-600 font-mono" id="score-recht">0</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="bar-recht" class="bg-pink-500 h-4 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Harmoniebedürfnis, Einfühlungsvermögen, Teamorientierung.</p>
+                    </div>
+
+                    <!-- Sei stark -->
+                    <div>
+                        <div class="flex justify-between mb-1">
+                            <span class="font-semibold text-gray-700">Sei stark!</span>
+                            <span class="text-gray-600 font-mono" id="score-stark">0</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="bar-stark" class="bg-blue-500 h-4 rounded-full transition-all duration-1000" style="width: 0%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Unabhängigkeit, Kontrolle, Belastbarkeit.</p>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 p-6 rounded-lg border border-gray-200">
+                    <h3 class="font-bold text-lg mb-2">Interpretation</h3>
+                    <p class="text-gray-600 text-sm mb-2">
+                        Die maximale Punktzahl pro Kategorie beträgt <strong>50 Punkte</strong>. Je höher der Wert, desto stärker ist dieser "Innere Antreiber" bei Ihnen ausgeprägt.
+                    </p>
+                    <ul class="text-sm text-gray-600 space-y-2 mt-4">
+                        <li><strong>&lt; 30 Punkte:</strong> Dieser Antreiber ist bei Ihnen schwach ausgeprägt.</li>
+                        <li><strong>30 - 40 Punkte:</strong> Mittlere Ausprägung. Dieser Antreiber ist aktiv, aber kontrollierbar.</li>
+                        <li><strong>&gt; 40 Punkte:</strong> Starke Ausprägung. Dieser Antreiber bestimmt oft Ihr Verhalten, besonders unter Stress.</li>
+                    </ul>
+                </div>
+
+                <div class="mt-8 text-center">
+                    <button onclick="location.reload()" class="bg-gray-800 hover:bg-gray-900 text-white py-3 px-6 rounded-lg transition shadow-md">
+                        Test neu starten
+                    </button>
+                    <button onclick="window.print()" class="ml-4 border border-gray-300 hover:bg-gray-50 text-gray-700 py-3 px-6 rounded-lg transition">
+                        Ergebnis drucken
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-white mt-12 py-6 border-t">
+        <div class="container mx-auto text-center text-gray-400 text-sm">
+            <p>Basierend auf dem Fragebogen von Dr. Sissis Kamarianakis / Karl Kälin & Peter Müri</p>
+        </div>
+    </footer>
+
+    <script>
+        // Data derived from the PDF
+        const questions = [
+            { id: 1, text: "Wenn ich eine Arbeit mache, dann mache ich sie gründlich." },
+            { id: 2, text: "Ich fühle mich verantwortlich, dass diejenigen, die mit mir zu tun haben, sich wohl fühlen." },
+            { id: 3, text: "Ich bin ständig auf Trab." },
+            { id: 4, text: "Wenn ich raste, roste ich." },
+            { id: 5, text: "Anderen gegenüber zeige ich meine Schwäche nicht gerne." },
+            { id: 6, text: "Häufig gebrauche ich den Satz: „Es ist schwierig, etwas so genau zu sagen“." },
+            { id: 7, text: "Ich sage oft mehr, als eigentlich nötig wäre." },
+            { id: 8, text: "Ich habe Mühe, Leute zu akzeptieren, die nicht genau sind." },
+            { id: 9, text: "Es fällt mir schwer, Gefühle zu zeigen." },
+            { id: 10, text: "„Nur nicht lockerlassen“, ist meine Devise." },
+            { id: 11, text: "Wenn ich eine Meinung äußere, begründe ich sie." },
+            { id: 12, text: "Wenn ich einen Wunsch habe, erfülle ich ihn mir schnell." },
+            { id: 13, text: "Ich liefere einen Bericht erst ab, wenn ich ihn mehrere Male überarbeitet habe." },
+            { id: 14, text: "Leute, die herumtrödeln, regen mich auf." },
+            { id: 15, text: "Es ist für mich wichtig, von anderen akzeptiert zu werden." },
+            { id: 16, text: "Ich habe eher eine harte Schale, aber einen weichen Kern." },
+            { id: 17, text: "Ich versuche oft herauszufinden, was andere von mir erwarten, um mich danach zu richten." },
+            { id: 18, text: "Leute, die unbekümmert in den Tag hinein leben, kann ich nur schwer verstehen." },
+            { id: 19, text: "Bei Diskussionen unterbreche ich die anderen oft." },
+            { id: 20, text: "Ich löse meine Probleme selbst." },
+            { id: 21, text: "Aufgaben erledige ich möglichst rasch." },
+            { id: 22, text: "Im Umgang mit anderen bin ich auf Distanz bedacht." },
+            { id: 23, text: "Ich sollte viele Aufgaben noch besser erledigen." },
+            { id: 24, text: "Ich kümmere mich persönlich auch um nebensächliche Dinge." },
+            { id: 25, text: "Erfolge fallen nicht vom Himmel, ich muss sie hart erarbeiten." },
+            { id: 26, text: "Für dumme Fehler habe ich kein Verständnis." },
+            { id: 27, text: "Ich schätze es, wenn andere meine Fragen rasch und bündig beantworten." },
+            { id: 28, text: "Es ist mir wichtig, von anderen zu erfahren, ob ich meine Sache gut gemacht habe." },
+            { id: 29, text: "Wenn ich eine Aufgabe einmal begonnen habe, führe ich sie auch zu Ende." },
+            { id: 30, text: "Ich stelle meine Wünsche und Bedürfnisse zugunsten der Bedürfnisse anderer Personen zurück." },
+            { id: 31, text: "Ich bin anderen gegenüber oft hart, um von ihnen nicht verletzt zu werden." },
+            { id: 32, text: "Ich trommle oft ungeduldig mit den Fingern auf den Tisch (ich bin ungeduldig)." },
+            { id: 33, text: "Beim Erklären von Sachverhalten verwende ich gerne die klare Aufzählung: Erstens... zweitens... drittens." },
+            { id: 34, text: "Ich glaube, dass die meisten Dinge nicht so einfach sind, wie viele meinen." },
+            { id: 35, text: "Es ist mir unangenehm, andere Leute zu kritisieren." },
+            { id: 36, text: "Bei Diskussionen nicke ich häufig mit dem Kopf." },
+            { id: 37, text: "Ich strenge mich an, um meine Ziele zu erreichen." },
+            { id: 38, text: "Mein Gesichtsausdruck ist eher ernst." },
+            { id: 39, text: "Ich bin nervös." },
+            { id: 40, text: "So schnell kann mich nichts erschüttern." },
+            { id: 41, text: "Probleme gehen die anderen nichts an." },
+            { id: 42, text: "Ich sage oft: „Tempo, Tempo, das muss rascher gehen!“" },
+            { id: 43, text: "Ich sage oft: „genau“, „exakt“, „logisch“, „klar“ und ähnliches." },
+            { id: 44, text: "Ich sage oft: „Das verstehe ich nicht...“" },
+            { id: 45, text: "Ich sage gerne: „Könnten Sie es nicht einmal versuchen?“ und sage nicht gerne: „Versuchen Sie es einmal.“" },
+            { id: 46, text: "Ich bin diplomatisch." },
+            { id: 47, text: "Ich versuche, die an mich gestellten Erwartungen zu übertreffen." },
+            { id: 48, text: "Ich mache manchmal zwei Tätigkeiten gleichzeitig." },
+            { id: 49, text: "„Die Zähne zusammenbeißen“ heißt meine Devise." },
+            { id: 50, text: "Trotz enormer Anstrengungen will mir vieles einfach nicht gelingen." }
+        ];
+
+        // Mapping from PDF Page 3
+        const categories = {
+            "perfekt": [1, 8, 11, 13, 23, 24, 33, 38, 43, 47],
+            "beeil": [3, 12, 14, 19, 21, 27, 32, 39, 42, 48],
+            "streng": [4, 6, 10, 18, 25, 29, 34, 37, 44, 50],
+            "recht": [2, 7, 15, 17, 28, 30, 35, 36, 45, 46],
+            "stark": [5, 9, 16, 20, 22, 26, 31, 40, 41, 49]
+        };
+
+        const QUESTIONS_PER_PAGE = 5;
+        let currentPage = 0;
+        let answers = new Array(51).fill(null); // Index 1-50
+
+        // Elements
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultsScreen = document.getElementById('results-screen');
+        const questionContainer = document.getElementById('question-container');
+        const nextBtn = document.getElementById('next-btn');
+        const prevBtn = document.getElementById('prev-btn');
+        const progressBar = document.getElementById('progress-bar');
+        const questionCounter = document.getElementById('question-counter');
+
+        function startQuiz() {
+            welcomeScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            renderPage();
+        }
+
+        function renderPage() {
+            const startIdx = currentPage * QUESTIONS_PER_PAGE;
+            const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, questions.length);
+            const currentQuestions = questions.slice(startIdx, endIdx);
+
+            questionContainer.innerHTML = '';
+            
+            // Fade effect reset
+            questionContainer.classList.remove('slide-in');
+            void questionContainer.offsetWidth; // Trigger reflow
+            questionContainer.classList.add('slide-in');
+
+            currentQuestions.forEach(q => {
+                const existingAnswer = answers[q.id] || null;
+                
+                const card = document.createElement('div');
+                card.className = "bg-white p-6 rounded-xl shadow-sm border border-gray-100";
+                
+                let optionsHtml = '';
+                for(let i=1; i<=5; i++) {
+                    const isChecked = existingAnswer === i ? 'checked' : '';
+                    let labelText = i;
+                    // Mobile friendly labels for ends
+                    if(i===1) labelText = `<div class="flex flex-col items-center"><span class="text-lg font-bold">1</span><span class="text-[10px] text-gray-400">Gar nicht</span></div>`;
+                    else if(i===5) labelText = `<div class="flex flex-col items-center"><span class="text-lg font-bold">5</span><span class="text-[10px] text-gray-400">Voll</span></div>`;
+                    else labelText = `<span class="text-lg font-bold">${i}</span>`;
+
+                    optionsHtml += `
+                        <label class="cursor-pointer flex-1 text-center">
+                            <input type="radio" name="q${q.id}" value="${i}" class="radio-input hidden peer" onchange="saveAnswer(${q.id}, ${i})" ${isChecked}>
+                            <div class="radio-label w-full h-14 rounded-lg bg-gray-50 border border-gray-200 flex items-center justify-center hover:bg-gray-100 peer-checked:bg-blue-600 peer-checked:text-white peer-checked:border-blue-600 transition-all shadow-sm">
+                                ${labelText}
+                            </div>
+                        </label>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <div class="mb-4">
+                        <span class="text-xs font-semibold text-blue-600 uppercase tracking-wide">Frage ${q.id}</span>
+                        <p class="text-lg font-medium text-gray-800 mt-1">${q.text}</p>
+                    </div>
+                    <div class="flex gap-2 justify-between">
+                        ${optionsHtml}
+                    </div>
+                `;
+                questionContainer.appendChild(card);
+            });
+
+            // Update UI State
+            updateProgress();
+            
+            prevBtn.classList.toggle('hidden', currentPage === 0);
+            
+            const isLastPage = endIdx >= questions.length;
+            nextBtn.innerText = isLastPage ? "Auswerten" : "Weiter";
+            
+            validatePage();
+            
+            // Scroll to top of quiz area
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function saveAnswer(questionId, value) {
+            answers[questionId] = parseInt(value);
+            validatePage();
+            updateProgress();
+        }
+
+        function validatePage() {
+            const startIdx = currentPage * QUESTIONS_PER_PAGE;
+            const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, questions.length);
+            
+            // Check if all questions on this page are answered
+            let allAnswered = true;
+            for(let i=startIdx; i<endIdx; i++) {
+                if(!answers[questions[i].id]) {
+                    allAnswered = false;
+                    break;
+                }
+            }
+            
+            nextBtn.disabled = !allAnswered;
+            if(!allAnswered) {
+                nextBtn.classList.add('opacity-50', 'cursor-not-allowed');
+            } else {
+                nextBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+            }
+        }
+
+        function updateProgress() {
+            const answeredCount = answers.filter(a => a !== null).length;
+            const percent = (answeredCount / 50) * 100;
+            progressBar.style.width = `${percent}%`;
+            
+            const startIdx = currentPage * QUESTIONS_PER_PAGE;
+            const end = Math.min(startIdx + QUESTIONS_PER_PAGE, questions.length);
+            questionCounter.innerText = `Frage ${startIdx + 1} - ${end} von 50`;
+        }
+
+        function nextPage() {
+            const startIdx = currentPage * QUESTIONS_PER_PAGE;
+            const endIdx = Math.min(startIdx + QUESTIONS_PER_PAGE, questions.length);
+            
+            // Double check validation
+            for(let i=startIdx; i<endIdx; i++) {
+                if(!answers[questions[i].id]) return; 
+            }
+
+            if (endIdx >= questions.length) {
+                showResults();
+            } else {
+                currentPage++;
+                renderPage();
+            }
+        }
+
+        function prevPage() {
+            if (currentPage > 0) {
+                currentPage--;
+                renderPage();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultsScreen.classList.remove('hidden');
+
+            // Calculate Scores
+            const scores = {
+                perfekt: calculateScore(categories.perfekt),
+                beeil: calculateScore(categories.beeil),
+                streng: calculateScore(categories.streng),
+                recht: calculateScore(categories.recht),
+                stark: calculateScore(categories.stark)
+            };
+
+            // Animate Bars
+            animateBar('perfekt', scores.perfekt);
+            animateBar('beeil', scores.beeil);
+            animateBar('streng', scores.streng);
+            animateBar('recht', scores.recht);
+            animateBar('stark', scores.stark);
+        }
+
+        function calculateScore(questionIds) {
+            return questionIds.reduce((sum, id) => sum + (answers[id] || 0), 0);
+        }
+
+        function animateBar(key, value) {
+            // Update Text
+            document.getElementById(`score-${key}`).innerText = value;
+            
+            // Calculate width percentage (max score is 50)
+            const percent = (value / 50) * 100;
+            
+            // Trigger animation after a slight delay to ensure DOM is ready
+            setTimeout(() => {
+                document.getElementById(`bar-${key}`).style.width = `${percent}%`;
+            }, 100);
+        }
+    </script>
+</body>
+</html>
